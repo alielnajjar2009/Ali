@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منصة الألعاب الشاملة | 10 ألعاب</title>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --card: #151c2c;
+            --primary: #00e5ff;
+            --secondary: #ff2a6d;
+            --gold: #ffd700;
+            --success: #00e676;
+            --text: #ffffff;
+            --muted: #8b9bb4;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        header {
+            width: 100%;
+            background: var(--card);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #232d42;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .brand { font-size: 1.3rem; font-weight: 900; color: var(--primary); }
+        .trophies {
+            background: rgba(255, 215, 0, 0.15);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        .section-title {
+            width: 92%;
+            max-width: 1000px;
+            margin: 25px 0 10px;
+            font-size: 1.2rem;
+            color: var(--primary);
+            border-right: 4px solid var(--secondary);
+            padding-right: 10px;
+        }
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            width: 92%;
+            max-width: 1000px;
+            margin-bottom: 20px;
+        }
+        .game-card {
+            background: var(--card);
+            border: 1px solid #263147;
+            border-radius: 14px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: 0.2s;
+        }
+        .game-card:active { transform: scale(0.98); }
+        .game-header { display: flex; justify-content: space-between; align-items: center; }
+        .game-title { font-size: 1.15rem; font-weight: bold; margin: 0; }
+        .badge {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 8px;
+            background: #232d42;
+            color: var(--muted);
+        }
+        .progress-info {
+            margin: 12px 0;
+            font-size: 0.85rem;
+            color: var(--muted);
+            background: #0b0f19;
+            padding: 8px;
+            border-radius: 8px;
+        }
+        .btn {
+            background: linear-gradient(45deg, #00b4d8, #0077b6);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-danger { background: var(--secondary); width: auto; padding: 8px 15px; }
+
+        /* شاشة اختيار الفصول */
+        #chapters-modal, #play-screen, #reward-screen {
+            display: none;
+            width: 92%;
+            max-width: 600px;
+            background: var(--card);
+            border: 2px solid var(--primary);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px auto;
+            text-align: center;
+        }
+        .chapters-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+        }
+        .chapter-box {
+            background: #0b0f19;
+            border: 2px solid #263147;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .chapter-box.unlocked { border-color: var(--primary); }
+        .chapter-box.completed { border-color: var(--success); background: rgba(0, 230, 118, 0.1); }
+        .chapter-box.locked { opacity: 0.4; cursor: not-allowed; }
+
+        canvas {
+            background: #05080f;
+            border: 2px solid #2e3b55;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 360px;
+            height: 400px;
+            display: block;
+            margin: 15px auto;
+            touch-action: none;
+        }
+        .reward-box {
+            padding: 20px;
+            border: 2px dashed var(--gold);
+            border-radius: 15px;
+            background: rgba(255, 215, 0, 0.08);
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">🎮 ARENA 10 | منصة الألعاب</div>
+    <div class="trophies">🏆 الجوائز: <span id="trophy-count">0</span></div>
+</header>
+
+<!-- القائمة الرئيسية للألعاب الـ 10 -->
+<div id="main-lobby" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+    
+    <div class="section-title">⚽ ألعاب كرة القدم (3 ألعاب)</div>
+    <div class="games-grid" id="football-grid"></div>
+
+    <div class="section-title">🔫 ألعاب ضرب النار والأكشن (4 ألعاب)</div>
+    <div class="games-grid" id="shooter-grid"></div>
+
+    <div class="section-title">🧱 ألعاب البناء والذكاء والواقع الافتراضي (3 ألعاب)</div>
+    <div class="games-grid" id="craft-grid"></div>
+
+</div>
+
+<!-- شاشة الفصول الأربعة للمستوى -->
+<div id="chapters-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 id="modal-game-title" style="margin:0; color:var(--primary);">اسم اللعبة</h2>
+        <button class="btn btn-danger" onclick="goHome()">رجوع</button>
+    </div>
+    <p id="modal-level-badge" style="color:var(--gold); font-weight:bold; margin-top:10px;">المستوى 1</p>
+    <p style="font-size:0.9rem; color:var(--muted);">اختم الفصول الأربعة بالترتيب للحصول على الجائزة والانتقال للمستوى التالي!</p>
+    
+    <div class="chapters-grid" id="chapters-container"></div>
+</div>
+
+<!-- ساحة اللعب الفعلية -->
+<div id="play-screen">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span id="play-info" style="font-weight:bold; color:var(--primary);">الفصل 1</span>
+        <span id="play-score" style="color:var(--gold); font-weight:bold;">الهدف: 0 / 10</span>
+        <button class="btn btn-danger" onclick="abortPlay()">خروج</button>
+    </div>
+    <p id="play-instruction" style="font-size:0.85rem; color:var(--muted); margin: 8px 0 0;">تعليمات اللعب</p>
+    <canvas id="gameCanvas" width="360" height="400"></canvas>
+</div>
+
+<!-- شاشة الجائزة الكبرى عند تختيم الفصول الأربعة -->
+<div id="reward-screen">
+    <h1 style="color:var(--gold); margin-bottom:5px;">🎉 مبروك التختيم! 🎉</h1>
+    <div class="reward-box">
+        <div style="font-size:4rem;">🏆</div>
+        <h2 id="reward-title" style="color:var(--success);">وسام الأبطال</h2>
+        <p id="reward-desc">لقد أتممت الفصول الأربعة بنجاح وفتحت المستوى التالي!</p>
+    </div>
+    <button class="btn" onclick="claimReward()">استلام الجائزة والمتابعة</button>
+</div>
+
+<script>
+    // قاعدة بيانات الألعاب الـ 10
+    const GAMES = [
+        // 3 ألعاب كرة قدم
+        { id: 'fb1', name: '1. ركلات الترجيح العالمية', cat: 'football', desc: 'سدد الكرة وتفادَ حارس المرمى المتحرك.' },
+        { id: 'fb2', name: '2. مراوغة الأبطال', cat: 'football', desc: 'مرر الكرة داخل الشباك دون الاصطدام بالمدافعين.' },
+        { id: 'fb3', name: '3. كأس العالم السريع', cat: 'football', desc: 'تحدي التسديد السريع في الزوايا الصعبة.' },
+        // 4 ألعاب ضرب نار
+        { id: 'sh1', name: '4. قناص الصحراء', cat: 'shooter', desc: 'اضغط لتصيب الأهداف المتحركة بدقة عالية.' },
+        { id: 'sh2', name: '5. حرب الفضاء 3D', cat: 'shooter', desc: 'دمر سفن العدو قبل أن تصل إليك.' },
+        { id: 'sh3', name: '6. مهمة القوات الخاصة', cat: 'shooter', desc: 'تصفية الأعداء بسرعة فائقة في ساحة المعركة.' },
+        { id: 'sh4', name: '7. صائد الروبوتات', cat: 'shooter', desc: 'أطلق النار على الروبوتات المدرعة.' },
+        // 3 ألعاب بناء وذكاء وواقع افتراضي
+        { id: 'cr1', name: '8. عالم الكتل (ماين كرافت)', cat: 'craft', desc: 'اجمع الموارد والألماس لبناء عالمك.' },
+        { id: 'cr2', name: '9. محاكي الواقع الافتراضي VR', cat: 'craft', desc: 'التقط بلورات الطاقة في الفضاء الافتراضي.' },
+        { id: 'cr3', name: '10. لغز العباقرة', cat: 'craft', desc: 'اختبر سرعة بديهتك في التقاط الأشكال الصحيحة.' }
+    ];
+
+    // حفظ واسترجاع تقدم اللاعب من ذاكرة الهاتف
+    let saveData = JSON.parse(localStorage.getItem('arena10_save')) || {
+        trophies: 0,
+        games: {} // { fb1: { level: 1, chapter: 1 } }
+    };
+
+    GAMES.forEach(g => {
+        if (!saveData.games[g.id]) {
+            saveData.games[g.id] = { level: 1, chapter: 1 };
+        }
+    });
+
+    function saveProgress() {
+        localStorage.setItem('arena10_save', JSON.stringify(saveData));
+        document.getElementById('trophy-count').innerText = saveData.trophies;
+    }
+
+    let currentGame = null;
+    let currentChapter = 1;
+    let animFrame = null;
+
+    function renderLobby() {
+        saveProgress();
+        document.getElementById('football-grid').innerHTML = '';
+        document.getElementById('shooter-grid').innerHTML = '';
+        document.getElementById('craft-grid').innerHTML = '';
+
+        GAMES.forEach(g => {
+            const prog = saveData.games[g.id];
+            const card = document.createElement('div');
+            card.className = 'game-card';
+            card.innerHTML = `
+                <div>
+                    <div class="game-header">
+                        <h3 class="game-title">${g.name}</h3>
+                        <span class="badge">المستوى ${prog.level}</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--muted); margin:8px 0;">${g.desc}</p>
+                </div>
+                <div>
+                    <div class="progress-info">
+                        التقدم الحالي: <b>المستوى ${prog.level}</b> — <b>الفصل ${prog.chapter} من 4</b>
+                    </div>
+                    <button class="btn" onclick="openChapters('${g.id}')">دخول اللعبة</button>
+                </div>
+            `;
+            document.getElementById(g.cat + '-grid').appendChild(card);
+        });
+    }
+
+    function goHome() {
+        cancelAnimationFrame(animFrame);
+        document.getElementById('chapters-modal').style.display = 'none';
+        document.getElementById('play-screen').style.display = 'none';
+        document.getElementById('reward-screen').style.display = 'none';
+        document.getElementById('main-lobby').style.display = 'flex';
+        renderLobby();
+    }
+
+    function openChapters(gameId) {
+        currentGame = GAMES.find(g => g.id === gameId);
+        const prog = saveData.games[gameId];
+
+        document.getElementById('main-lobby').style.display = 'none';
+        document.getElementById('play-screen').style.display = 'none';
+        document.getElementById('chapters-modal').style.display = 'block';
+
+        document.getElementById('modal-game-title').innerText = currentGame.name;
+        document.getElementById('modal-level-badge').innerText = `المستوى الحالي: ${prog.level} (الصعوبة تزداد تدريجياً)`;
+
+        const container = document.getElementById('chapters-container');
+        container.innerHTML = '';
+
+        const diffNames = ['سهل', 'متوسط', 'صعب', 'بطل خارق'];
+
+        for (let ch = 1; ch <= 4; ch++) {
+            const box = document.createElement('div');
+            let statusClass = 'locked';
+            let statusText = '🔒 مغلق';
+
+            if (ch < prog.chapter) {
+                statusClass = 'completed';
+                statusText = '✅ مكتمل';
+            } else if (ch === prog.chapter) {
+                statusClass = 'unlocked';
+                statusText = '▶️ العب الآن';
+            }
+
+            box.className = `chapter-box ${statusClass}`;
+            box.innerHTML = `
+                <h3 style="margin:0 0 5px; color:var(--text);">الفصل ${ch}</h3>
+                <div style="font-size:0.8rem; color:var(--primary); margin-bottom:8px;">الصعوبة: ${diffNames[ch-1]}</div>
+                <div style="font-size:0.85rem; font-weight:bold;">${statusText}</div>
+            `;
+
+            if (ch <= prog.chapter) {
+                box.onclick = () => startChapterPlay(ch);
+            }
+            container.appendChild(box);
+        }
+    }
+
+    function abortPlay() {
+        cancelAnimationFrame(animFrame);
+        openChapters(currentGame.id);
+    }
+
+    // ================= محرك اللعب الفعلي =================
+    function startChapterPlay(ch) {
+        currentChapter = ch;
+        const prog = saveData.games[currentGame.id];
+        const difficultyMultiplier = prog.level + (ch * 0.6); // تزداد الصعوبة مع كل فصل ومستوى
+
+        document.getElementById('chapters-modal').style.display = 'none';
+        document.getElementById('play-screen').style.display = 'block';
+        document.getElementById('play-info').innerText = `المستوى ${prog.level} - الفصل ${ch}/4`;
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let score = 0;
+        const targetScore = 4 + ch * 2; // عدد النقاط المطلوبة لتختيم الفصل
+        document.getElementById('play-score').innerText = `الهدف: 0 / ${targetScore}`;
+
+        // متغيرات المحرك
+        let playerX = 180;
+        let ball = null;
+        let targets = [];
+        let spawnTimer = 0;
+
+        // ضبط التعليمات حسب نوع اللعبة
+        if (currentGame.cat === 'football') {
+            document.getElementById('play-instruction').innerText = 'المس الشاشة لتسديد الكرة في المرمى وتفادى الحارس!';
+        } else if (currentGame.cat === 'shooter') {
+            document.getElementById('play-instruction').innerText = 'المس الشاشة لإطلاق النار على الأعداء قبل هروبهم!';
+        } else {
+            document.getElementById('play-instruction').innerText = 'المس المكعبات والألماس لجمعها وبناء المستوى!';
+        }
+
+        // التحكم باللمس أو الماوس
+        canvas.onpointerdown = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            if (currentGame.cat === 'football') {
+                if (!ball) {
+                    ball = { x: 180, y: 360, vx: (clickX - 180) * 0.05, vy: -8 };
+                }
+            } else if (currentGame.cat === 'shooter') {
+                playerX = clickX;
+                ball = { x: playerX, y: 360, vx: 0, vy: -12 };
+            } else {
+                // ألعاب البناء والذكاء: النقر المباشر على المكعبات
+                for (let i = targets.length - 1; i >= 0; i--) {
+                    let t = targets[i];
+                    if (Math.hypot(clickX - t.x, clickY - t.y) < t.r + 15) {
+                        targets.splice(i, 1);
+                        score++;
+                        checkWinCondition();
+                        break;
+                    }
+                }
+            }
+        };
+
+        // إعداد حارس المرمى لألعاب كرة القدم
+        let keeper = { x: 140, y: 60, w: 80, h: 18, dir: 1 };
+
+        function checkWinCondition() {
+            document.getElementById('play-score').innerText = `الهدف: ${score} / ${targetScore}`;
+            if (score >= targetScore) {
+                cancelAnimationFrame(animFrame);
+                completeChapter();
+            }
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. منطق ألعاب كرة القدم
+            if (currentGame.cat === 'football') {
+                // رسم الملعب والمرمى
+                ctx.strokeStyle = '#00e676';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(40, 20, 280, 60); // المرمى
+
+                // حركة الحارس
+                keeper.x += keeper.dir * (2 + difficultyMultiplier * 0.8);
+                if (keeper.x <= 40 || keeper.x + keeper.w >= 320) keeper.dir *= -1;
+                ctx.fillStyle = '#ff2a6d';
+                ctx.fillRect(keeper.x, keeper.y, keeper.w, keeper.h);
+
+                // الكرة
+                if (ball) {
+                    ball.x += ball.vx;
+                    ball.y += ball.vy;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath(); ctx.arc(ball.x, ball.y, 10, 0, Math.PI*2); ctx.fill();
+
+                    // اصطدام بالحارس
+                    if (ball.y < keeper.y + keeper.h && ball.y > keeper.y && ball.x > keeper.x && ball.x < keeper.x + keeper.w) {
+                        ball = null; // صدها الحارس
+                    } else if (ball && ball.y < 50) {
+                        if (ball.x > 40 && ball.x < 320) {
+                            score++; // هدف!
+                            checkWinCondition();
+                        }
+                        ball = null;
+                    }
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath(); ctx.arc(180, 360, 12, 0, Math.PI*2); ctx.fill();
+                }
+            }
+
+            // 2. منطق ألعاب ضرب النار
+            else if (currentGame.cat === 'shooter') {
+                // المدفع
+                ctx.fillStyle = '#00e5ff';
+                ctx.fillRect(playerX - 20, 365, 40, 25);
+
+                // توليد الأعداء
+                spawnTimer++;
+                if (spawnTimer > Math.max(25, 65 - difficultyMultiplier * 5)) {
+                    targets.push({ x: Math.random() * 300 + 30, y: 20, r: 18, speed: 1.5 + difficultyMultiplier * 0.4 });
+                    spawnTimer = 0;
+                }
+
+                // الطلقة
+                if (ball) {
+                    ball.y += ball.vy;
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(ball.x - 3, ball.y, 6, 15);
+                    if (ball.y < 0) ball = null;
+                }
+
+                // حركة الأعداء
+                for (let i = targets.length - 1; i >= 0; i--) {
+                    let t = targets[i];
+                    t.y += t.speed;
+                    ctx.fillStyle = '#ff2a6d';
+                    ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
+
+                    if (ball && Math.hypot(ball.x - t.x, ball.y - t.y) < t.r + 8) {
+                        targets.splice(i, 1);
+                        ball = null;
+                        score++;
+                        checkWinCondition();
+                    } else if (t.y > 400) {
+                        targets.splice(i, 1);
+                    }
+                }
+            }
+
+            // 3. منطق ألعاب البناء والذكاء
+            else {
+                spawnTimer++;
+                if (spawnTimer > Math.max(20, 55 - difficultyMultiplier * 4)) {
+                    targets.push({
+                        x: Math.random() * 280 + 40,
+                        y: Math.random() * 300 + 50,
+                        r: 22,
+                        life: Math.max(45, 110 - difficultyMultiplier * 8)
+                    });
+                    spawnTimer = 0;
+                }
+
+                for (let i = targets.length - 1; i >= 0; i--) {
+                    let t = targets[i];
+                    t.life--;
+                    ctx.fillStyle = currentGame.id === 'cr1' ? '#00e676' : (currentGame.id === 'cr2' ? '#00e5ff' : '#ffd700');
+                    ctx.fillRect(t.x - t.r, t.y - t.r, t.r * 2, t.r * 2);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.strokeRect(t.x - t.r, t.y - t.r, t.r * 2, t.r * 2);
+
+                    if (t.life <= 0) targets.splice(i, 1);
+                }
+            }
+
+            animFrame = requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    }
+
+    // عند الفوز بفصل معين
+    function completeChapter() {
+        const prog = saveData.games[currentGame.id];
+        
+        if (currentChapter === prog.chapter) {
+            if (prog.chapter < 4) {
+                prog.chapter++;
+                saveProgress();
+                alert(`رائع! أنهيت الفصل ${currentChapter} بنجاح، وتم فتح الفصل ${prog.chapter}!`);
+                openChapters(currentGame.id);
+            } else {
+                // أتم الفصول الأربعة كلها -> جائزة والانتقال للمستوى التالي!
+                prog.level++;
+                prog.chapter = 1;
+                saveData.trophies++;
+                saveProgress();
+                showRewardScreen();
+            }
+        } else {
+            openChapters(currentGame.id);
+        }
+    }
+
+    function showRewardScreen() {
+        const prog = saveData.games[currentGame.id];
+        document.getElementById('play-screen').style.display = 'none';
+        document.getElementById('reward-screen').style.display = 'block';
+        document.getElementById('reward-title').innerText = `كأس ${currentGame.name}`;
+        document.getElementById('reward-desc').innerText = `لقد ختمت الفصول الأربعة بنجاح! تم فتح (المستوى ${prog.level}) وإضافة كأس جديد لرصيدك.`;
+    }
+
+    function claimReward() {
+        openChapters(currentGame.id);
+    }
+
+    // تشغيل المنصة عند الفتح
+    renderLobby();
+</script>
+</body>
+</html>
